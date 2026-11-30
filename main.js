@@ -1,5 +1,6 @@
 import { scene, camera, renderer } from "./core/scene.js";
 import { createPlayer } from "./models/player.js";
+import { createKhangwal } from "./models/khangwal.js";
 import { createRoad } from "./js/world/road.js";
 import { createMap } from "./js/world/map.js";
 import { createHouse } from "./js/village/house.js";
@@ -17,31 +18,79 @@ import { createMountains } from "./js/highway/mountains.js";
 import { createCity } from "./js/highway/city.js";
 import { createForestRoad } from "./js/highway/forestRoad.js";
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
-const player = createPlayer();
+const player = createPlayer(); // Existing black Scorpio model
+const khangwal = createKhangwal();
+scene.add(khangwal);
+let onFoot = false;
+let jumpVelocity = 0;
+let walkTime = 0;
 const playerCollider = new THREE.Box3();
 const colliders = [];
 const keys = {
     up: false,
     down: false,
     left: false,
-    right: false
+    right: false,
+    run: false,
+    jump: false
 };
-const upBtn = document.getElementById("up");
-const downBtn = document.getElementById("down");
+const joystick = { x: 0, y: 0 };
+const upBtn = document.getElementById("up"); // Accelerator
+const downBtn = document.getElementById("down"); // Brake
 const leftBtn = document.getElementById("left");
 const rightBtn = document.getElementById("right");
+const enterExitBtn = document.getElementById("enterExit");
+const joystickBase = document.getElementById("joystick");
+const joystickKnob = document.getElementById("joystickKnob");
+const runBtn = document.getElementById("run");
+const jumpBtn = document.getElementById("jump");
 
-upBtn.addEventListener("touchstart", () => keys.up = true);
-upBtn.addEventListener("touchend", () => keys.up = false);
+function holdButton(button, key) {
+  if (!button) return;
+  button.addEventListener("pointerdown", e => { e.preventDefault(); keys[key] = true; button.setPointerCapture?.(e.pointerId); });
+  const release = e => { e.preventDefault(); keys[key] = false; };
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+}
+holdButton(upBtn, "up"); holdButton(downBtn, "down");
+holdButton(leftBtn, "left"); holdButton(rightBtn, "right");
+holdButton(runBtn, "run"); holdButton(jumpBtn, "jump");
 
-downBtn.addEventListener("touchstart", () => keys.down = true);
-downBtn.addEventListener("touchend", () => keys.down = false);
-
-leftBtn.addEventListener("touchstart", () => keys.left = true);
-leftBtn.addEventListener("touchend", () => keys.left = false);
-
-rightBtn.addEventListener("touchstart", () => keys.right = true);
-rightBtn.addEventListener("touchend", () => keys.right = false);
+if (joystickBase && joystickKnob) {
+  let activePointer = null;
+  const moveStick = e => {
+    const r = joystickBase.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    let dx=e.clientX-cx, dy=e.clientY-cy;
+    const max=r.width*0.32, len=Math.hypot(dx,dy);
+    if(len>max){dx=dx/len*max;dy=dy/len*max;}
+    joystick.x=dx/max; joystick.y=dy/max;
+    joystickKnob.style.transform=`translate(${dx}px, ${dy}px)`;
+  };
+  joystickBase.addEventListener("pointerdown", e=>{activePointer=e.pointerId;joystickBase.setPointerCapture(e.pointerId);moveStick(e);});
+  joystickBase.addEventListener("pointermove", e=>{if(e.pointerId===activePointer)moveStick(e);});
+  const resetStick=()=>{activePointer=null;joystick.x=0;joystick.y=0;joystickKnob.style.transform="translate(0, 0)";};
+  joystickBase.addEventListener("pointerup",resetStick); joystickBase.addEventListener("pointercancel",resetStick);
+}
+if (enterExitBtn) enterExitBtn.addEventListener("click", () => {
+  if (!onFoot) {
+    onFoot = true; document.body.classList.add("on-foot");
+    khangwal.position.set(player.position.x + 2.8, 0, player.position.z);
+    khangwal.rotation.y = player.rotation.y;
+    khangwal.visible = true;
+    enterExitBtn.textContent = "🚙 Enter";
+  } else {
+    const distance = khangwal.position.distanceTo(player.position);
+    if (distance < 7) {
+      onFoot = false; document.body.classList.remove("on-foot"); khangwal.visible = false;
+      enterExitBtn.textContent = "🚶 Exit";
+    } else {
+      enterExitBtn.textContent = "Come closer";
+      setTimeout(() => { if (enterExitBtn) enterExitBtn.textContent = "🚙 Enter"; }, 900);
+    }
+  }
+});
 let speed = 0;
 scene.add(player);
 
@@ -224,40 +273,46 @@ function checkCollision() {
 function animate() {
     requestAnimationFrame(animate);
 
-    camera.position.x += (player.position.x - camera.position.x) * 0.10;
-camera.position.y = 4;
-camera.position.z += ((player.position.z + 10) - camera.position.z) * 0.10;
+    const controlled = onFoot ? khangwal : player;
+    const oldPosition = controlled.position.clone();
 
-    camera.lookAt(player.position);
-// Forward / Backward
+    if (!onFoot) {
+        if (keys.up) player.translateZ(-0.25);
+        if (keys.down) player.translateZ(0.15);
+        if (keys.left) player.rotation.y += 0.04;
+        if (keys.right) player.rotation.y -= 0.04;
+        playerCollider.setFromCenterAndSize(player.position.clone().setY(2.5), new THREE.Vector3(2.2, 5, 4.8));
+        if (checkCollision()) player.position.copy(oldPosition);
+    } else {
+        const moving = Math.abs(joystick.x) + Math.abs(joystick.y) > 0.08;
+        const moveSpeed = keys.run ? 0.16 : 0.085;
+        if (moving) {
+            khangwal.position.x += joystick.x * moveSpeed;
+            khangwal.position.z += joystick.y * moveSpeed;
+            khangwal.rotation.y = Math.atan2(joystick.x, joystick.y);
+            walkTime += keys.run ? 0.24 : 0.14;
+            const parts = khangwal.userData.walkParts;
+            parts.leftLeg.rotation.x = Math.sin(walkTime) * 0.55;
+            parts.rightLeg.rotation.x = -Math.sin(walkTime) * 0.55;
+            parts.leftArm.rotation.x = -Math.sin(walkTime) * 0.35;
+            parts.rightArm.rotation.x = Math.sin(walkTime) * 0.35;
+        } else {
+            const parts = khangwal.userData.walkParts;
+            parts.leftLeg.rotation.x *= 0.75; parts.rightLeg.rotation.x *= 0.75;
+            parts.leftArm.rotation.x *= 0.75; parts.rightArm.rotation.x *= 0.75;
+        }
+        if (keys.jump && khangwal.position.y <= 0.001) jumpVelocity = 0.19;
+        keys.jump = false;
+        jumpVelocity -= 0.009;
+        khangwal.position.y = Math.max(0, khangwal.position.y + jumpVelocity);
+        if (khangwal.position.y === 0) jumpVelocity = 0;
+    }
 
-
-const oldPosition = player.position.clone();
-
-if (keys.up) {
-    player.translateZ(-0.25);
-}
-
-if (keys.down) {
-    player.translateZ(0.15);
-}
-
-if (keys.left) {
-    player.rotation.y += 0.04;
-}
-
-if (keys.right) {
-    player.rotation.y -= 0.04;
-}
-
-playerCollider.setFromCenterAndSize(
-    player.position.clone().setY(2.5),
-    new THREE.Vector3(2.2, 5, 4.8)
-);
-
-if (checkCollision()) {
-    player.position.copy(oldPosition);
-}
+    const target = onFoot ? khangwal : player;
+    camera.position.x += (target.position.x - camera.position.x) * 0.10;
+    camera.position.y += ((onFoot ? 4.5 : 4) - camera.position.y) * 0.08;
+    camera.position.z += ((target.position.z + 10) - camera.position.z) * 0.10;
+    camera.lookAt(target.position.x, target.position.y + (onFoot ? 1.2 : 0), target.position.z);
     renderer.render(scene, camera);
 }
 
