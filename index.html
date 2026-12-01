@@ -14,11 +14,13 @@
     <p>Please play this game in Landscape Mode.</p>
 </div>
 <canvas id="gameCanvas"></canvas>
-<div id="vehicleControls" class="controlGroup">
+<div id="steeringControls" class="controlGroup" aria-label="Steering controls">
     <button id="left" aria-label="Steer left">⬅️</button>
     <button id="right" aria-label="Steer right">➡️</button>
-    <button id="down" aria-label="Brake">🛑</button>
-    <button id="up" aria-label="Accelerator">🚀</button>
+</div>
+<div id="pedalControls" class="controlGroup" aria-label="Driving pedals">
+    <button id="down" aria-label="Brake">🛑 Brake</button>
+    <button id="up" aria-label="Accelerator">🚀 Go</button>
 </div>
 <div id="walkControls" class="controlGroup">
     <div id="joystick" aria-label="Movement joystick"><div id="joystickKnob"></div></div>

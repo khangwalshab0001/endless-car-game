@@ -78,14 +78,15 @@ body {
 }
 
 .controlGroup { position: fixed; bottom: 22px; display: flex; align-items: center; gap: 10px; z-index: 1000; }
-#vehicleControls { left: 18px; }
+#steeringControls { left: 18px; }
+#pedalControls { right: 18px; }
 #walkControls { right: 18px; }
 .controlGroup button, #enterExit { min-width: 54px; min-height: 54px; padding: 8px; border: 0; border-radius: 16px; background: rgba(255,255,255,.88); color: #111; font-size: 18px; font-weight: 700; touch-action: none; }
 #enterExit { position: fixed; right: 18px; bottom: 100px; z-index: 1001; }
 #joystick { width: 112px; height: 112px; border-radius: 50%; background: rgba(20,20,20,.30); border: 2px solid rgba(255,255,255,.8); display:flex; align-items:center; justify-content:center; touch-action:none; }
 #joystickKnob { width: 48px; height: 48px; border-radius:50%; background:rgba(255,255,255,.9); box-shadow:0 2px 8px #3338; pointer-events:none; }
 #walkControls { display:none; }
-body.on-foot #vehicleControls { display:none; }
+body.on-foot #steeringControls, body.on-foot #pedalControls { display:none; }
 body.on-foot #walkControls { display:flex; }
 @media (orientation: portrait) { #enterExit { display:none; } }
 
