@@ -7,7 +7,7 @@ export function createPlayer() {
 
   const paint = new THREE.MeshStandardMaterial({ color: 0x090b0e, metalness: 0.78, roughness: 0.24 });
   const paint2 = new THREE.MeshStandardMaterial({ color: 0x171a1e, metalness: 0.72, roughness: 0.3 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x182a39, metalness: 0.18, roughness: 0.12, transparent: true, opacity: 0.78, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x182a39, metalness: 0.18, roughness: 0.12, transparent: true, opacity: 0.30, clearcoat: 1, clearcoatRoughness: 0.08 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.94 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xaeb8c2, metalness: 0.95, roughness: 0.18 });
   const darkChrome = new THREE.MeshStandardMaterial({ color: 0x343b43, metalness: 0.9, roughness: 0.25 });
@@ -139,20 +139,20 @@ export function createPlayer() {
   const instrumentMat = new THREE.MeshStandardMaterial({ color: 0x080b0e, emissive: 0x111c25, emissiveIntensity: 0.22 });
 
   // Dashboard spans the front of the cabin.
-  box(1.82, 0.28, 0.48, cabinDark, [0, 1.28, 0.83]);
-  box(1.78, 0.10, 0.34, cabinSoft, [0, 1.43, 0.82]);
-  box(0.62, 0.32, 0.055, screenMat, [0, 1.48, 0.99]);
-  box(0.38, 0.16, 0.04, instrumentMat, [-0.58, 1.48, 0.99]);
-  box(0.38, 0.16, 0.04, instrumentMat, [0.58, 1.48, 0.99]);
+  box(1.82, 0.20, 0.38, cabinDark, [0, 1.16, 0.91]);
+  box(1.78, 0.07, 0.28, cabinSoft, [0, 1.28, 0.91]);
+  box(0.48, 0.20, 0.045, screenMat, [0, 1.34, 1.02]);
+  box(0.30, 0.12, 0.035, instrumentMat, [-0.58, 1.34, 1.02]);
+  box(0.30, 0.12, 0.035, instrumentMat, [0.58, 1.34, 1.02]);
 
   // Right-hand steering wheel and steering column.
-  const steeringColumn = mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.34, 16), darkChrome, [0.55, 1.35, 0.70]);
+  const steeringColumn = mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.30, 16), darkChrome, [0.55, 1.24, 0.91]);
   steeringColumn.rotation.x = Math.PI / 2;
-  const steeringWheel = mesh(new THREE.TorusGeometry(0.235, 0.035, 10, 36), rubber, [0.55, 1.48, 0.52]);
+  const steeringWheel = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 36), rubber, [0.55, 1.30, 0.78]);
   steeringWheel.rotation.y = 0;
-  box(0.10, 0.10, 0.08, chrome, [0.55, 1.48, 0.50]);
-  box(0.38, 0.055, 0.08, darkChrome, [0.55, 1.48, 0.50]);
-  box(0.055, 0.34, 0.07, darkChrome, [0.55, 1.48, 0.50]);
+  box(0.10, 0.10, 0.08, chrome, [0.55, 1.30, 0.76]);
+  box(0.38, 0.055, 0.08, darkChrome, [0.55, 1.30, 0.76]);
+  box(0.055, 0.34, 0.07, darkChrome, [0.55, 1.30, 0.76]);
 
   // Front seats with headrests and rear bench.
   for (const x of [-0.55, 0.55]) {
@@ -181,7 +181,7 @@ export function createPlayer() {
 
   // Invisible camera anchor at the Indian driver's eye position.
   const cockpitAnchor = new THREE.Object3D();
-  cockpitAnchor.position.set(0.55, 1.67, 0.36);
+  cockpitAnchor.position.set(0.55, 1.78, 0.12);
   car.add(cockpitAnchor);
   car.userData.cockpitCamera = cockpitAnchor;
 
