@@ -98,7 +98,8 @@ export function createPlayer() {
   car.add(spare);
 
   // Four detailed wheels with alloy spokes and hubs
-  const wheels = new THREE.Group();
+  const frontWheels = new THREE.Group();
+  const rearWheels = new THREE.Group();
   for (const x of [-1.22, 1.22]) for (const z of [-1.55, 1.55]) {
     const w = new THREE.Group();
     const tyre = mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 36), rubber, [0, 0, 0], w);
@@ -116,9 +117,12 @@ export function createPlayer() {
       spoke.rotation.x = -s * Math.PI / 4;
     }
     w.position.set(x, 0.49, z);
-    wheels.add(w);
+    if (z > 0) frontWheels.add(w);
+    else rearWheels.add(w);
   }
-  car.add(wheels);
+  car.add(frontWheels);
+  car.add(rearWheels);
+  car.userData.frontWheels = frontWheels;
 
   // Number plate, badges and small exterior details
   box(0.62, 0.13, 0.025, chrome, [0, 0.72, 2.56]);
