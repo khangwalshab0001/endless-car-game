@@ -14,9 +14,14 @@
     <p>Please play this game in Landscape Mode.</p>
 </div>
 <canvas id="gameCanvas"></canvas>
-<div id="steeringControls" class="controlGroup" aria-label="Steering controls">
-    <button id="left" aria-label="Steer left">⬅️</button>
-    <button id="right" aria-label="Steer right">➡️</button>
+<div id="steeringWheelControl" aria-label="Steering wheel; drag left or right">
+    <div id="steeringWheelGraphic">
+        <span class="wheel-spoke wheel-spoke-vertical"></span>
+        <span class="wheel-spoke wheel-spoke-left"></span>
+        <span class="wheel-spoke wheel-spoke-right"></span>
+        <span class="wheel-hub"></span>
+    </div>
+    <span id="steeringHint">STEER</span>
 </div>
 <div id="pedalControls" class="controlGroup" aria-label="Driving pedals">
     <button id="down" aria-label="Brake">🛑 Brake</button>

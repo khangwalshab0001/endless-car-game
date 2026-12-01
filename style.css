@@ -78,7 +78,6 @@ body {
 }
 
 .controlGroup { position: fixed; bottom: 22px; display: flex; align-items: center; gap: 10px; z-index: 1000; }
-#steeringControls { left: 18px; }
 #pedalControls { right: 18px; }
 #walkControls { right: 18px; }
 .controlGroup button, #enterExit { min-width: 54px; min-height: 54px; padding: 8px; border: 0; border-radius: 16px; background: rgba(255,255,255,.88); color: #111; font-size: 18px; font-weight: 700; touch-action: none; }
@@ -86,7 +85,7 @@ body {
 #joystick { width: 112px; height: 112px; border-radius: 50%; background: rgba(20,20,20,.30); border: 2px solid rgba(255,255,255,.8); display:flex; align-items:center; justify-content:center; touch-action:none; }
 #joystickKnob { width: 48px; height: 48px; border-radius:50%; background:rgba(255,255,255,.9); box-shadow:0 2px 8px #3338; pointer-events:none; }
 #walkControls { display:none; }
-body.on-foot #steeringControls, body.on-foot #pedalControls { display:none; }
+body.on-foot #steeringWheelControl, body.on-foot #pedalControls { display:none; }
 body.on-foot #walkControls { display:flex; }
 @media (orientation: portrait) { #enterExit { display:none; } }
 
@@ -108,3 +107,46 @@ body.on-foot #walkControls { display:flex; }
     touch-action: manipulation;
 }
 body.on-foot #cameraMode { display: none; }
+
+
+/* Large touch steering wheel on the left side of the screen. */
+#steeringWheelControl {
+    position: fixed;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: 142px;
+    height: 142px;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#steeringWheelGraphic {
+    position: relative;
+    width: 116px;
+    height: 116px;
+    border: 10px solid rgba(22, 25, 29, .92);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(75,82,90,.95) 0 18%, rgba(24,28,33,.96) 19% 100%);
+    box-shadow: 0 3px 12px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.25);
+    transform: rotate(0deg);
+    transition: transform .04s linear;
+    pointer-events: none;
+}
+.wheel-spoke { position:absolute; display:block; background:#aeb5bc; border-radius:5px; }
+.wheel-spoke-vertical { width:8px; height:44px; left:44px; top:12px; }
+.wheel-spoke-left { width:39px; height:8px; left:8px; top:52px; transform:rotate(18deg); transform-origin:right center; }
+.wheel-spoke-right { width:39px; height:8px; right:8px; top:52px; transform:rotate(-18deg); transform-origin:left center; }
+.wheel-hub { position:absolute; width:28px; height:28px; left:34px; top:34px; border-radius:50%; background:linear-gradient(145deg,#b9c0c7,#343a42); border:2px solid #161a1f; }
+#steeringHint { position:absolute; bottom:0; left:50%; transform:translateX(-50%); color:white; font:700 10px Arial,sans-serif; letter-spacing:2px; text-shadow:0 1px 3px #000; }
+@media (max-height: 420px) {
+    #steeringWheelControl { width:116px; height:116px; }
+    #steeringWheelGraphic { width:94px; height:94px; border-width:8px; }
+    .wheel-spoke-vertical { left:35px; top:9px; height:36px; }
+    .wheel-spoke-left { width:31px; left:6px; top:42px; }
+    .wheel-spoke-right { width:31px; right:6px; top:42px; }
+    .wheel-hub { width:23px; height:23px; left:27px; top:27px; }
+}

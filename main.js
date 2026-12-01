@@ -40,8 +40,10 @@ const keys = {
 const joystick = { x: 0, y: 0 };
 const upBtn = document.getElementById("up"); // Accelerator
 const downBtn = document.getElementById("down"); // Brake
-const leftBtn = document.getElementById("left");
-const rightBtn = document.getElementById("right");
+const steeringControl = document.getElementById("steeringWheelControl");
+const steeringWheelGraphic = document.getElementById("steeringWheelGraphic");
+let steeringControlValue = 0;
+let steeringPointerId = null;
 const enterExitBtn = document.getElementById("enterExit");
 const joystickBase = document.getElementById("joystick");
 const joystickKnob = document.getElementById("joystickKnob");
@@ -67,8 +69,36 @@ function holdButton(button, key) {
   button.addEventListener("lostpointercapture", release);
 }
 holdButton(upBtn, "up"); holdButton(downBtn, "down");
-holdButton(leftBtn, "left"); holdButton(rightBtn, "right");
 holdButton(runBtn, "run"); holdButton(jumpBtn, "jump");
+
+// Touch steering wheel: drag left/right across the wheel to steer.
+if (steeringControl && steeringWheelGraphic) {
+  const moveSteering = (event) => {
+    const rect = steeringControl.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const halfWidth = rect.width * 0.36;
+    steeringControlValue = Math.max(-1, Math.min(1, (event.clientX - centerX) / halfWidth));
+    steeringWheelGraphic.style.transform = `rotate(${steeringControlValue * 150}deg)`;
+  };
+  const releaseSteering = (event) => {
+    if (event && steeringPointerId !== event.pointerId) return;
+    steeringPointerId = null;
+    steeringControlValue = 0;
+    steeringWheelGraphic.style.transform = "rotate(0deg)";
+  };
+  steeringControl.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    steeringPointerId = event.pointerId;
+    steeringControl.setPointerCapture(event.pointerId);
+    moveSteering(event);
+  });
+  steeringControl.addEventListener("pointermove", (event) => {
+    if (event.pointerId === steeringPointerId) moveSteering(event);
+  });
+  steeringControl.addEventListener("pointerup", releaseSteering);
+  steeringControl.addEventListener("pointercancel", releaseSteering);
+  steeringControl.addEventListener("lostpointercapture", releaseSteering);
+}
 
 if (joystickBase && joystickKnob) {
   let activePointer = null;
@@ -326,7 +356,7 @@ function animate() {
         if (keys.down) player.translateZ(-0.15);
 
         // Front tyres and cabin steering wheel turn together; body turns smoothly.
-        const steeringInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+        const steeringInput = steeringControlValue;
         const steeringTarget = steeringInput * 0.48;
         steeringAngle += (steeringTarget - steeringAngle) * 0.20;
         if (frontWheels) frontWheels.rotation.y = steeringAngle;
