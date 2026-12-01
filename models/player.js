@@ -150,6 +150,7 @@ export function createPlayer() {
   steeringColumn.rotation.x = Math.PI / 2;
   const steeringWheel = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 36), rubber, [0.55, 1.30, 0.78]);
   steeringWheel.rotation.y = 0;
+  car.userData.steeringWheel = steeringWheel;
   box(0.10, 0.10, 0.08, chrome, [0.55, 1.30, 0.76]);
   box(0.38, 0.055, 0.08, darkChrome, [0.55, 1.30, 0.76]);
   box(0.055, 0.34, 0.07, darkChrome, [0.55, 1.30, 0.76]);
