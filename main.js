@@ -19,6 +19,7 @@ import { createCity } from "./js/highway/city.js";
 import { createForestRoad } from "./js/highway/forestRoad.js";
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
 const player = createPlayer(); // Existing black Scorpio model
+const steeringWheel = player.userData.steeringWheel;
 const khangwal = createKhangwal();
 scene.add(khangwal);
 let onFoot = false;
@@ -319,10 +320,13 @@ function animate() {
     const oldPosition = controlled.position.clone();
 
     if (!onFoot) {
-        if (keys.up) player.translateZ(-0.25);
-        if (keys.down) player.translateZ(0.15);
+        if (keys.up) player.translateZ(0.25);
+        if (keys.down) player.translateZ(-0.15);
         if (keys.left) player.rotation.y += 0.04;
         if (keys.right) player.rotation.y -= 0.04;
+        // Animate the visible steering wheel to match left/right input.
+        const steeringTarget = keys.left ? 0.62 : (keys.right ? -0.62 : 0);
+        if (steeringWheel) steeringWheel.rotation.z += (steeringTarget - steeringWheel.rotation.z) * 0.22;
         playerCollider.setFromCenterAndSize(player.position.clone().setY(2.5), new THREE.Vector3(2.2, 5, 4.8));
         if (checkCollision()) player.position.copy(oldPosition);
     } else {
