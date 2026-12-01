@@ -45,6 +45,16 @@ const joystickKnob = document.getElementById("joystickKnob");
 const runBtn = document.getElementById("run");
 const jumpBtn = document.getElementById("jump");
 
+const cameraModeBtn = document.getElementById("cameraMode");
+let cameraMode = "orbit"; // orbit = exterior 360°, cockpit = driver's seat
+let orbitYaw = 0;
+let orbitHeight = 4.2;
+const orbitRadius = 9.5;
+let cameraDragPointer = null;
+let lastCameraPointerX = 0;
+let lastCameraPointerY = 0;
+
+
 function holdButton(button, key) {
   if (!button) return;
   button.addEventListener("pointerdown", e => { e.preventDefault(); keys[key] = true; button.setPointerCapture?.(e.pointerId); });
@@ -91,6 +101,38 @@ if (enterExitBtn) enterExitBtn.addEventListener("click", () => {
     }
   }
 });
+
+if (cameraModeBtn) {
+    cameraModeBtn.addEventListener("click", () => {
+        cameraMode = cameraMode === "orbit" ? "cockpit" : "orbit";
+        cameraModeBtn.textContent = cameraMode === "cockpit" ? "🌐 360°" : "🚘 अंदर";
+    });
+}
+
+// Drag anywhere on the game view to orbit the exterior camera through 360°.
+// Controls remain independently touchable.
+renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (onFoot || cameraMode === "cockpit") return;
+    cameraDragPointer = event.pointerId;
+    lastCameraPointerX = event.clientX;
+    lastCameraPointerY = event.clientY;
+    renderer.domElement.setPointerCapture?.(event.pointerId);
+});
+renderer.domElement.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== cameraDragPointer) return;
+    const dx = event.clientX - lastCameraPointerX;
+    const dy = event.clientY - lastCameraPointerY;
+    orbitYaw -= dx * 0.008;
+    orbitHeight = THREE.MathUtils.clamp(orbitHeight + dy * 0.018, 1.8, 8.5);
+    lastCameraPointerX = event.clientX;
+    lastCameraPointerY = event.clientY;
+});
+const stopCameraDrag = (event) => {
+    if (event.pointerId === cameraDragPointer) cameraDragPointer = null;
+};
+renderer.domElement.addEventListener("pointerup", stopCameraDrag);
+renderer.domElement.addEventListener("pointercancel", stopCameraDrag);
+
 let speed = 0;
 scene.add(player);
 
@@ -309,11 +351,33 @@ function animate() {
     }
 
     const target = onFoot ? khangwal : player;
-    camera.position.x += (target.position.x - camera.position.x) * 0.10;
-    camera.position.y += ((onFoot ? 4.5 : 4) - camera.position.y) * 0.08;
-    camera.position.z += ((target.position.z + 10) - camera.position.z) * 0.10;
-    camera.lookAt(target.position.x, target.position.y + (onFoot ? 1.2 : 0), target.position.z);
+
+    if (onFoot) {
+        camera.position.x += (target.position.x - camera.position.x) * 0.10;
+        camera.position.y += (4.5 - camera.position.y) * 0.08;
+        camera.position.z += ((target.position.z + 10) - camera.position.z) * 0.10;
+        camera.lookAt(target.position.x, target.position.y + 1.2, target.position.z);
+    } else if (cameraMode === "cockpit" && player.userData.cockpitCamera) {
+        const eye = player.userData.cockpitCamera.getWorldPosition(new THREE.Vector3());
+        const lookPoint = player.localToWorld(new THREE.Vector3(0.55, 1.58, 9));
+        camera.position.copy(eye);
+        camera.lookAt(lookPoint);
+    } else {
+        const desired = new THREE.Vector3(
+            target.position.x + Math.sin(orbitYaw) * orbitRadius,
+            target.position.y + orbitHeight,
+            target.position.z + Math.cos(orbitYaw) * orbitRadius
+        );
+        camera.position.lerp(desired, 0.14);
+        camera.lookAt(target.position.x, target.position.y + 1.2, target.position.z);
+    }
     renderer.render(scene, camera);
 }
+
+window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
 
 animate();
