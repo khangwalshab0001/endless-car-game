@@ -103,6 +103,7 @@ export function createPlayer() {
   // around the vehicle's centre and makes them look detached.
   const frontWheels = new THREE.Group();
   const rearWheels = new THREE.Group();
+  const rollingWheels = [];
   frontWheels.position.set(0, 0, 1.55);
   rearWheels.position.set(0, 0, -1.55);
   for (const x of [-1.22, 1.22]) for (const z of [-1.55, 1.55]) {
@@ -122,12 +123,15 @@ export function createPlayer() {
       spoke.rotation.x = -s * Math.PI / 4;
     }
     w.position.set(x, 0.49, 0);
+    rollingWheels.push(w);
     if (z > 0) frontWheels.add(w);
     else rearWheels.add(w);
   }
   car.add(frontWheels);
   car.add(rearWheels);
   car.userData.frontWheels = frontWheels;
+  car.userData.rearWheels = rearWheels;
+  car.userData.rollingWheels = rollingWheels;
 
   // Number plate, badges and small exterior details
   box(0.62, 0.13, 0.025, chrome, [0, 0.72, 2.56]);
@@ -154,15 +158,18 @@ export function createPlayer() {
   box(0.30, 0.12, 0.035, instrumentMat, [-0.58, 1.34, 1.02]);
   box(0.30, 0.12, 0.035, instrumentMat, [0.58, 1.34, 1.02]);
 
-  // Right-hand steering wheel and steering column.
+  // Right-hand steering wheel: rim, hub and spokes are one assembly,
+  // so every part rotates together when the player steers.
   const steeringColumn = mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.30, 16), darkChrome, [0.55, 1.24, 0.91]);
   steeringColumn.rotation.x = Math.PI / 2;
-  const steeringWheel = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 36), rubber, [0.55, 1.30, 0.78]);
-  steeringWheel.rotation.y = 0;
-  car.userData.steeringWheel = steeringWheel;
-  box(0.10, 0.10, 0.08, chrome, [0.55, 1.30, 0.76]);
-  box(0.38, 0.055, 0.08, darkChrome, [0.55, 1.30, 0.76]);
-  box(0.055, 0.34, 0.07, darkChrome, [0.55, 1.30, 0.76]);
+  const steeringAssembly = new THREE.Group();
+  steeringAssembly.position.set(0.55, 1.30, 0.78);
+  mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 36), rubber, [0, 0, 0], steeringAssembly);
+  mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.035, 20), chrome, [0, 0, 0], steeringAssembly).rotation.x = Math.PI / 2;
+  box(0.035, 0.145, 0.035, darkChrome, [0, -0.075, 0], steeringAssembly);
+  box(0.145, 0.035, 0.035, darkChrome, [0, -0.02, 0], steeringAssembly);
+  car.add(steeringAssembly);
+  car.userData.steeringWheel = steeringAssembly;
 
   // Front seats with headrests and rear bench.
   for (const x of [-0.55, 0.55]) {
