@@ -98,8 +98,13 @@ export function createPlayer() {
   car.add(spare);
 
   // Four detailed wheels with alloy spokes and hubs
+  // Axle pivots are placed at the wheelbase positions. Front wheels are
+  // children of a pivot at the front axle, so steering never swings them
+  // around the vehicle's centre and makes them look detached.
   const frontWheels = new THREE.Group();
   const rearWheels = new THREE.Group();
+  frontWheels.position.set(0, 0, 1.55);
+  rearWheels.position.set(0, 0, -1.55);
   for (const x of [-1.22, 1.22]) for (const z of [-1.55, 1.55]) {
     const w = new THREE.Group();
     const tyre = mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 36), rubber, [0, 0, 0], w);
@@ -116,7 +121,7 @@ export function createPlayer() {
       spoke.position.z = Math.sin(s * Math.PI / 4) * 0.14;
       spoke.rotation.x = -s * Math.PI / 4;
     }
-    w.position.set(x, 0.49, z);
+    w.position.set(x, 0.49, 0);
     if (z > 0) frontWheels.add(w);
     else rearWheels.add(w);
   }
