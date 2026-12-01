@@ -21,7 +21,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.mod
 const player = createPlayer(); // Existing black Scorpio model
 const steeringWheel = player.userData.steeringWheel;
 const frontWheels = player.userData.frontWheels;
+const rollingWheels = player.userData.rollingWheels || [];
 let steeringAngle = 0;
+let wheelSpin = 0;
 const khangwal = createKhangwal();
 scene.add(khangwal);
 let onFoot = false;
@@ -71,13 +73,21 @@ function holdButton(button, key) {
 holdButton(upBtn, "up"); holdButton(downBtn, "down");
 holdButton(runBtn, "run"); holdButton(jumpBtn, "jump");
 
-// Touch steering wheel: drag left/right across the wheel to steer.
+// Touch steering wheel: rotate a finger around the wheel, like a real steering wheel.
 if (steeringControl && steeringWheelGraphic) {
-  const moveSteering = (event) => {
+  let pointerStartAngle = 0;
+  let steeringStartValue = 0;
+  const pointerAngle = (event) => {
     const rect = steeringControl.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const halfWidth = rect.width * 0.36;
-    steeringControlValue = Math.max(-1, Math.min(1, (event.clientX - centerX) / halfWidth));
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return Math.atan2(event.clientY - cy, event.clientX - cx);
+  };
+  const moveSteering = (event) => {
+    let delta = pointerAngle(event) - pointerStartAngle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    steeringControlValue = THREE.MathUtils.clamp(steeringStartValue + delta / 1.65, -1, 1);
     steeringWheelGraphic.style.transform = `rotate(${steeringControlValue * 150}deg)`;
   };
   const releaseSteering = (event) => {
@@ -89,8 +99,9 @@ if (steeringControl && steeringWheelGraphic) {
   steeringControl.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     steeringPointerId = event.pointerId;
+    pointerStartAngle = pointerAngle(event);
+    steeringStartValue = steeringControlValue;
     steeringControl.setPointerCapture(event.pointerId);
-    moveSteering(event);
   });
   steeringControl.addEventListener("pointermove", (event) => {
     if (event.pointerId === steeringPointerId) moveSteering(event);
@@ -167,6 +178,8 @@ renderer.domElement.addEventListener("pointerup", stopCameraDrag);
 renderer.domElement.addEventListener("pointercancel", stopCameraDrag);
 
 let speed = 0;
+const MAX_FORWARD_SPEED = 0.28;
+const MAX_REVERSE_SPEED = 0.12;
 scene.add(player);
 
 // Houses (Village Layout V2)
@@ -350,25 +363,33 @@ function animate() {
 
     const controlled = onFoot ? khangwal : player;
     const oldPosition = controlled.position.clone();
+    const oldCarRotation = player.rotation.y;
 
     if (!onFoot) {
-        if (keys.up) player.translateZ(0.25);
-        if (keys.down) player.translateZ(-0.15);
+        // Gentle acceleration, braking and reverse instead of instant fixed-speed motion.
+        if (keys.up) speed = Math.min(MAX_FORWARD_SPEED, speed + 0.0035);
+        else if (keys.down) speed = Math.max(-MAX_REVERSE_SPEED, speed - 0.006);
+        else speed *= 0.985;
+        if (Math.abs(speed) < 0.001) speed = 0;
 
-        // Front tyres and cabin steering wheel turn together; body turns smoothly.
-        const steeringInput = steeringControlValue;
-        const steeringTarget = steeringInput * 0.48;
-        steeringAngle += (steeringTarget - steeringAngle) * 0.20;
+        const steeringTarget = steeringControlValue * 0.52;
+        steeringAngle += (steeringTarget - steeringAngle) * 0.18;
         if (frontWheels) frontWheels.rotation.y = steeringAngle;
-        if (steeringWheel) steeringWheel.rotation.z = -steeringAngle * 1.45;
+        if (steeringWheel) steeringWheel.rotation.z = -steeringAngle * 1.55;
 
-        const isMoving = keys.up || keys.down;
-        if (isMoving && steeringInput !== 0) {
-            const turnRate = keys.up ? 0.018 : 0.012;
-            player.rotation.y += steeringInput * turnRate;
+        if (Math.abs(speed) > 0.0005) {
+            player.translateZ(speed);
+            // Ackermann-like bicycle approximation: turning depends on steering angle and speed.
+            player.rotation.y += (speed * Math.tan(steeringAngle)) / 3.1;
+            wheelSpin -= speed / 0.48;
+            for (const wheel of rollingWheels) wheel.rotation.x = wheelSpin;
         }
         playerCollider.setFromCenterAndSize(player.position.clone().setY(2.5), new THREE.Vector3(2.2, 5, 4.8));
-        if (checkCollision()) player.position.copy(oldPosition);
+        if (checkCollision()) {
+            player.position.copy(oldPosition);
+            player.rotation.y = oldCarRotation;
+            speed = 0;
+        }
     } else {
         const moving = Math.abs(joystick.x) + Math.abs(joystick.y) > 0.08;
         const moveSpeed = keys.run ? 0.16 : 0.085;
